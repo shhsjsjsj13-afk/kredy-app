@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KREDY DZ ULTRA | لوحة تسيير الديون</title>
+    
+    <meta name="theme-color" content="#050505">
+    <meta name="mobile-web-app-capable" content="yes">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background-color: #050505; color: #e5e7eb; overflow-x: hidden; }
+        .gold-text { background: linear-gradient(135deg, #BF953F, #FCF6BA, #B38728); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .glass { background: rgba(15, 15, 15, 0.95); backdrop-filter: blur(20px); border: 1px solid rgba(170, 119, 28, 0.2); border-radius: 25px; }
+        .btn-gold { background: linear-gradient(135deg, #BF953F, #AA771C); color: #000; font-weight: 900; transition: 0.3s; }
+        .hidden { display: none; }
+        .debt-card { background: rgba(255,255,255,0.03); border-right: 4px solid #BF953F; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .shake { animation: shake 0.3s ease-in-out; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="errorModal" class="hidden fixed inset-0 z-[500] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+        <div id="modalBox" class="glass p-8 w-full max-w-xs text-center border-red-500/50">
+            <div class="text-red-500 mb-4 text-4xl">⚠️</div>
+            <h3 class="text-white font-black mb-2 italic uppercase">Security Alert</h3>
+            <p id="errorMsg" class="text-gray-400 text-xs mb-6 font-bold"></p>
+            <button onclick="closeModal()" class="w-full py-3 bg-red-600/20 text-red-500 rounded-xl font-bold border border-red-500/30">إغلاق</button>
+        </div>
+    </div>
+
+    <div id="lockScreen" class="w-full max-w-md">
+        <div class="glass p-10 text-center shadow-2xl">
+            <div class="mb-6 cursor-pointer" onclick="adminAccess()">
+                <svg width="60" height="60" viewBox="0 0 24 24" fill="none" class="mx-auto">
+                    <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="#EF4444" stroke-width="1.5"/>
+                    <path d="M12 8V13" stroke="#EF4444" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h1 class="text-xl font-black text-red-500 mb-2 italic">ACCESS RESTRICTED</h1>
+            <div class="bg-black/50 p-4 rounded-2xl mb-6 border border-white/5">
+                <p class="text-[9px] text-gray-600 uppercase mb-1 font-bold">Device Signature ID</p>
+                <div id="deviceIdBox" class="font-mono text-xl text-[#BF953F] font-bold tracking-widest">------</div>
+            </div>
+            <input type="number" id="entryCode" class="w-full p-4 bg-white/5 border border-white/10 rounded-2xl mb-4 text-center text-xl text-white outline-none focus:border-[#BF953F]" placeholder="رمز التفعيل">
+            <button onclick="validate()" class="btn-gold w-full py-4 rounded-2xl text-sm mb-6 uppercase tracking-widest">Unlock System</button>
+            <a href="https://wa.me/213561860728?text=أريد شراء كود التفعيل" class="block text-[#BF953F] text-xs font-bold underline mb-4">🛒 شراء رمز التفعيل (1400 دج)</a>
+            <div class="text-[9px] text-gray-700 font-bold">CCP / BARIDIMOB / USDT</div>
+        </div>
+    </div>
+
+    <div id="mainApp" class="hidden w-full max-w-2xl py-8">
+        <div class="flex justify-between items-center mb-6 px-2">
+            <h1 class="gold-text text-2xl font-black italic">KREDY DZ <span class="text-white text-xs">ULTRA</span></h1>
+            <button onclick="logout()" class="text-red-500 text-[10px] font-bold border border-red-500/20 px-3 py-1 rounded-lg">خروج</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-6">
+            <div class="glass p-4 text-center border-white/5">
+                <p class="text-[10px] text-gray-500 uppercase">إجمالي الكريدي</p>
+                <p id="totalDebt" class="text-xl font-black text-white">0.00</p>
+            </div>
+            <div class="glass p-4 text-center border-white/5">
+                <p class="text-[10px] text-gray-500 uppercase">عدد الزبائن</p>
+                <p id="totalUsers" class="text-xl font-black text-white">0</p>
+            </div>
+        </div>
+
+        <div class="glass p-6 mb-8 border-t-2 border-[#BF953F]">
+            <div class="grid grid-cols-1 gap-4">
+                <input type="text" id="custName" class="w-full p-4 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-[#BF953F]" placeholder="اسم الزبون">
+                <input type="number" id="custAmount" class="w-full p-4 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-[#BF953F]" placeholder="المبلغ (دج)">
+                <input type="text" id="custPhone" class="w-full p-4 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-[#BF953F]" placeholder="رقم هاتف الزبون (اختياري)">
+                <button onclick="addDebt()" class="btn-gold py-4 rounded-xl shadow-lg shadow-yellow-900/10">إضافة إلى القائمة</button>
+            </div>
+        </div>
+
+        <div class="space-y-3" id="debtList">
+            </div>
+    </div>
+
+    <script>
+        // --- إدارة النظام والأمان ---
+        let deviceId = localStorage.getItem('ultra_dev_id') || (Math.floor(Math.random() * 899999) + 100000);
+        localStorage.setItem('ultra_dev_id', deviceId);
+        document.getElementById('deviceIdBox').innerText = deviceId;
+
+        function validate() {
+            const input = document.getElementById('entryCode').value.trim();
+            const correct = (parseInt(deviceId) * 3) + 1234;
+            if(input == correct) {
+                localStorage.setItem('ultra_auth', 'true');
+                location.reload();
+            } else {
+                showError("الكود خاطئ! تأكد من المفتاح.");
+            }
+        }
+
+        let clicks = 0;
+        function adminAccess() {
+            clicks++;
+            if(clicks >= 5) {
+                if(prompt("Master Access:") === "252007") {
+                    localStorage.setItem('ultra_auth', 'true');
+                    location.reload();
+                }
+                clicks = 0;
+            }
+        }
+
+        function showError(msg) {
+            document.getElementById('errorMsg').innerText = msg;
+            document.getElementById('errorModal').classList.remove('hidden');
+            document.getElementById('modalBox').classList.add('shake');
+        }
+        function closeModal() { document.getElementById('errorModal').classList.add('hidden'); }
+
+        // --- إدارة الديون ---
+        let debts = JSON.parse(localStorage.getItem('my_debts') || "[]");
+
+        function addDebt() {
+            const name = document.getElementById('custName').value;
+            const amount = document.getElementById('custAmount').value;
+            const phone = document.getElementById('custPhone').value;
+
+            if(!name || !amount) return showError("يرجى إدخال الاسم والمبلغ!");
+
+            const newDebt = { id: Date.now(), name, amount: parseFloat(amount), phone: phone || "" };
+            debts.unshift(newDebt);
+            saveAndRender();
+            
+            document.getElementById('custName').value = "";
+            document.getElementById('custAmount').value = "";
+            document.getElementById('custPhone').value = "";
+        }
+
+        function deleteDebt(id) {
+            if(confirm("هل تريد مسح هذا الكريدي؟")) {
+                debts = debts.filter(d => d.id !== id);
+                saveAndRender();
+            }
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('my_debts', JSON.stringify(debts));
+            render();
+        }
+
+        function render() {
+            const list = document.getElementById('debtList');
+            list.innerHTML = "";
+            let total = 0;
+
+            debts.forEach(d => {
+                total += d.amount;
+                const waLink = d.phone ? `https://wa.me/213${d.phone.substring(1)}?text=خونا%20${d.name}%20نذكرك%20بمبلغ%20${d.amount}%20دج` : "#";
+                
+                list.innerHTML += `
+                    <div class="glass p-4 debt-card flex justify-between items-center section-anim">
+                        <div>
+                            <h3 class="font-bold text-white">${d.name}</h3>
+                            <p class="text-xs text-[#BF953F] font-bold">${d.amount} دج</p>
+                        </div>
+                        <div class="flex gap-2">
+                            ${d.phone ? `<a href="${waLink}" class="p-2 bg-green-600/20 text-green-500 rounded-lg text-xs">واتساب</a>` : ''}
+                            <button onclick="deleteDebt(${d.id})" class="p-2 bg-red-600/10 text-red-500 rounded-lg text-[10px]">مسح</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('totalDebt').innerText = total + " دج";
+            document.getElementById('totalUsers').innerText = debts.length;
+        }
+
+        function logout() { localStorage.removeItem('ultra_auth'); location.reload(); }
+
+        window.onload = () => {
+            if(localStorage.getItem('ultra_auth') === 'true') {
+                document.getElementById('lockScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                render();
+            }
+        };
+    </script>
+</body>
+</html>
